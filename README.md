@@ -381,7 +381,9 @@ The `translations` job auto-detects `languages/*.pot`, runs `wp i18n make-pot` a
 i18n make-pot:
   headers:
     Report-Msgid-Bugs-To: https://github.com/<owner>/<repo>/issues
-``` Slug and domain are derived from the POT filename (e.g. `languages/foo.pot` -> slug+domain `foo`).
+```
+
+Slug and domain are derived from the POT filename (e.g. `languages/foo.pot` -> slug+domain `foo`).
 
 Consumer requirements: `composer.json` declares `phpcs` and `phpstan` as dev dependencies; `phpcs.xml` (or `phpcs.xml.dist`) and `phpstan.neon` exist at repo root.
 

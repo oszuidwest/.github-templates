@@ -145,8 +145,9 @@ jobs:
           POT_FILE: ${{ steps.detect.outputs.pot_file }}
           EXPECTED: https://github.com/${{ github.repository }}/issues
         run: |
+          COUNT=$(grep -c '^"Report-Msgid-Bugs-To:' "$POT_FILE" || true)
           FOUND=$(sed -n 's/^"Report-Msgid-Bugs-To: \(.*\)\\n"$/\1/p' "$POT_FILE")
-          if [ "$FOUND" != "$EXPECTED" ]; then
+          if [ "$COUNT" != 1 ] || [ "$FOUND" != "$EXPECTED" ]; then
             echo "::error file=$POT_FILE::Report-Msgid-Bugs-To is '$FOUND', expected '$EXPECTED'."
             echo "Add a wp-cli.yml to the repository root and regenerate the POT:"
             echo ""
