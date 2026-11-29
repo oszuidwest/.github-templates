@@ -370,12 +370,13 @@ Inputs:
 |-------|------|----------|---------|-------|
 | `plugin-check-exclude-files` | string | no | `''` | Multiline list of files excluded from Plugin Check. |
 | `plugin-check-exclude-directories` | string | no | `''` | Multiline list of directories excluded from Plugin Check. |
+| `phpstan-memory-limit` | string | no | `2G` | Value passed to `phpstan analyse --memory-limit`. |
 
 The caller grants `pull-requests: write` to the reusable workflow so Plugin Check can publish or update its pull-request result comment. The called workflow keeps this permission on the `php` job; the separate `translations` job remains read-only.
 
-The `php` job runs `php --syntax-check`, `composer validate`, `composer install`, `phpcs` (checkstyle/cs2pr), `phpstan` (checkstyle/cs2pr) on PHP 8.4 and 8.5. `wordpress/plugin-check-action@v1` runs once, on PHP 8.4, with wp-env pinned to PHP 8.4 via `WP_ENV_PHP_VERSION`. Plugin-check check exclusions are fixed to `late_escaping`, `plugin_review_phpcs`, `file_type`, `plugin_readme`, and `plugin_updater`. The exclude inputs are for development-only paths such as `scripts/` and `tests/`; production code that fails other checks is fixed in code rather than by configuring the workflow.
+The `php` job runs on PHP 8.4 and 8.5: `php --syntax-check` on every `*.php` file in the repository except `.git/`, `vendor/` and `node_modules/`, `composer validate --strict --no-check-publish` (warnings such as a missing `license` fail), `composer install`, `phpcs` (checkstyle/cs2pr) and `phpstan` with `--memory-limit` (checkstyle/cs2pr). On PHP 8.4 it also runs `composer audit --locked --no-interaction`, which fails on security advisories and abandoned packages in `composer.lock`. All run steps use bash, so a failing command on the left of a pipe fails the step, and checkout does not keep the token in the git config. `wordpress/plugin-check-action@v1` runs once, on PHP 8.4, with wp-env pinned to PHP 8.4 via `WP_ENV_PHP_VERSION`. Plugin-check check exclusions are fixed to `late_escaping`, `plugin_review_phpcs`, `file_type`, `plugin_readme`, and `plugin_updater`. The exclude inputs are for development-only paths such as `scripts/` and `tests/`; production code that fails other checks is fixed in code rather than by configuring the workflow.
 
-The `translations` job auto-detects `languages/*.pot`, runs `wp i18n make-pot` against a fresh copy, and fails on missing strings. It also fails when the POT's `Report-Msgid-Bugs-To` is not `https://github.com/<owner>/<repo>/issues`. `make-pot` defaults to a wordpress.org support URL, so set the header in a root `wp-cli.yml`:
+The `translations` job auto-detects `languages/*.pot`, runs `wp i18n make-pot` against a fresh copy, and fails on missing strings. It only compares `msgid` lines: stale references and strings that are no longer used do not fail. A repository that wants a full comparison keeps its own check next to this one. It also fails when the POT's `Report-Msgid-Bugs-To` is not `https://github.com/<owner>/<repo>/issues`. `make-pot` defaults to a wordpress.org support URL, so set the header in a root `wp-cli.yml`:
 
 ```yaml
 i18n make-pot:
@@ -385,7 +386,7 @@ i18n make-pot:
 
 Slug and domain are derived from the POT filename (e.g. `languages/foo.pot` -> slug+domain `foo`).
 
-Consumer requirements: `composer.json` declares `phpcs` and `phpstan` as dev dependencies; `phpcs.xml` (or `phpcs.xml.dist`) and `phpstan.neon` exist at repo root.
+Consumer requirements: `composer.json` declares `phpcs` and `phpstan` as dev dependencies and passes `composer validate --strict`; `composer.lock` is committed; `phpcs.xml` (or `phpcs.xml.dist`) and `phpstan.neon` exist at repo root.
 
 ### `wp-js-ci.yml` - WordPress plugin JS lint
 
