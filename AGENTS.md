@@ -7,13 +7,14 @@
 - `workflow-templates/` contains copy-paste workflow files for consumer repositories.
 - `config-templates/` contains supporting config files such as Dependabot and Hadolint templates.
 
-There is no application source tree or test suite. Workflow YAML and documentation examples are the primary deliverables.
+There is no application source tree. `tests/` holds small shell checks for logic inside workflows. Workflow YAML and documentation examples are the primary deliverables.
 
 ## Build, Test, and Development Commands
 
 No build step is required. Validate changes before opening a PR:
 
 - `git diff --check` checks for whitespace errors.
+- `bash tests/version-gt.sh` checks the `version_gt` function in `wp-release.yml`.
 - `yamllint .github/workflows workflow-templates config-templates` validates YAML style if `yamllint` is installed.
 - `actionlint .github/workflows/*.yml workflow-templates/*.yml` validates GitHub Actions syntax if `actionlint` is installed.
 
