@@ -136,3 +136,23 @@ jobs:
             exit 1
           fi
           echo "All translation strings are present in $POT_FILE."
+
+      # make-pot defaults to a wordpress.org support URL; our plugins take
+      # bug reports on GitHub.
+      - name: Verify POT bug report address
+        if: steps.detect.outputs.has_pot == 'true'
+        env:
+          POT_FILE: ${{ steps.detect.outputs.pot_file }}
+          EXPECTED: https://github.com/${{ github.repository }}/issues
+        run: |
+          FOUND=$(sed -n 's/^"Report-Msgid-Bugs-To: \(.*\)\\n"$/\1/p' "$POT_FILE")
+          if [ "$FOUND" != "$EXPECTED" ]; then
+            echo "::error file=$POT_FILE::Report-Msgid-Bugs-To is '$FOUND', expected '$EXPECTED'."
+            echo "Add a wp-cli.yml to the repository root and regenerate the POT:"
+            echo ""
+            echo "i18n make-pot:"
+            echo "  headers:"
+            echo "    Report-Msgid-Bugs-To: $EXPECTED"
+            exit 1
+          fi
+          echo "$POT_FILE reports bugs to $EXPECTED."
