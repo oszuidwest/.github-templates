@@ -375,7 +375,15 @@ The caller grants `pull-requests: write` to the reusable workflow so Plugin Chec
 
 The `php` job runs `php --syntax-check`, `composer validate`, `composer install`, `phpcs` (checkstyle/cs2pr), `phpstan` (checkstyle/cs2pr) on PHP 8.4 and 8.5. `wordpress/plugin-check-action@v1` runs once, on PHP 8.4, with wp-env pinned to PHP 8.4 via `WP_ENV_PHP_VERSION`. Plugin-check check exclusions are fixed to `late_escaping`, `plugin_review_phpcs`, `file_type`, `plugin_readme`, and `plugin_updater`. The exclude inputs are for development-only paths such as `scripts/` and `tests/`; production code that fails other checks is fixed in code rather than by configuring the workflow.
 
-The `translations` job auto-detects `languages/*.pot`, runs `wp i18n make-pot` against a fresh copy, and fails on missing strings. Slug and domain are derived from the POT filename (e.g. `languages/foo.pot` -> slug+domain `foo`).
+The `translations` job auto-detects `languages/*.pot`, runs `wp i18n make-pot` against a fresh copy, and fails on missing strings. It also fails when the POT's `Report-Msgid-Bugs-To` is not `https://github.com/<owner>/<repo>/issues`. `make-pot` defaults to a wordpress.org support URL, so set the header in a root `wp-cli.yml`:
+
+```yaml
+i18n make-pot:
+  headers:
+    Report-Msgid-Bugs-To: https://github.com/<owner>/<repo>/issues
+```
+
+Slug and domain are derived from the POT filename (e.g. `languages/foo.pot` -> slug+domain `foo`).
 
 Consumer requirements: `composer.json` declares `phpcs` and `phpstan` as dev dependencies; `phpcs.xml` (or `phpcs.xml.dist`) and `phpstan.neon` exist at repo root.
 
@@ -439,7 +447,7 @@ Outputs:
 - Production build: PHP 8.4 + `composer install --no-dev --optimize-autoloader`.
 - Translations: `msgfmt` runs over `languages/*.po` when any exist. `vendor/` and the compiled `.mo` files are bundled into the zip.
 - Additional excludes: add an optional `.distignore` at the repository root with one rsync exclude pattern per line. Blank lines and lines starting with `#` or `;` are ignored. The workflow fails if a pattern excludes the main `<plugin-slug>.php` file.
-- Built-in rsync exclude list (kept identical across consumers): `release/`, `.git/`, `.github/`, `.claude/`, `.distignore`, `node_modules/`, `composer.json`, `composer.lock`, `package.json`, `package-lock.json`, `biome.json`, `phpcs.xml`, `phpcs.xml.dist`, `phpstan.neon`, `phpstan-bootstrap.php`, `phpstan-bootstrap.stub`, `*.log`, `.gitignore`, `CLAUDE.md`, `AGENTS.md`, `.DS_Store`. `vendor/` and `README.md` are kept in the zip.
+- Built-in rsync exclude list (kept identical across consumers): `release/`, `.git/`, `.github/`, `.claude/`, `.distignore`, `wp-cli.yml`, `node_modules/`, `composer.json`, `composer.lock`, `package.json`, `package-lock.json`, `biome.json`, `phpcs.xml`, `phpcs.xml.dist`, `phpstan.neon`, `phpstan-bootstrap.php`, `phpstan-bootstrap.stub`, `*.log`, `.gitignore`, `CLAUDE.md`, `AGENTS.md`, `.DS_Store`. `vendor/` and `README.md` are kept in the zip.
 
 The release job tags the current commit, builds `<slug>-<version>.zip`, and creates a GitHub release with `--generate-notes`. If the latest tag already matches the header version and `force` is `false`, the workflow exits with a notice and the `released` output is `'false'`.
 

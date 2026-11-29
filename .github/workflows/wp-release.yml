@@ -167,6 +167,7 @@ jobs:
             --exclude='/.github/' \
             --exclude='/.claude/' \
             --exclude='/.distignore' \
+            --exclude='/wp-cli.yml' \
             --exclude='/node_modules/' \
             --exclude='composer.json' \
             --exclude='composer.lock' \
