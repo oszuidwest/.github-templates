@@ -207,6 +207,7 @@ jobs:
 
             env GOOS="$GOOS" GOARCH="$GOARCH" GOARM="$GOARM" CGO_ENABLED=0 \
               go build \
+              -trimpath \
               -ldflags="$LDFLAGS" \
               -o "dist/${output_name}" \
               "${MAIN_PACKAGE}"
