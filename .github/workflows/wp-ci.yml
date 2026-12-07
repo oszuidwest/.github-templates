@@ -134,7 +134,7 @@ jobs:
       - name: Install WP-CLI
         if: steps.detect.outputs.has_pot == 'true'
         env:
-          WP_CLI_VERSION: "2.12.0"
+          WP_CLI_VERSION: "3.0.1"
         run: |
           url="https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar"
           phar="$RUNNER_TEMP/wp-cli.phar"
