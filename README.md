@@ -264,6 +264,8 @@ Outputs:
 
 **LDFLAGS contract:** the workflow injects PascalCase symbols `Version`, `Commit`, `BuildTime` at the package path you pass in `ldflags-target`. The Go package must declare those exact identifiers (e.g. `var Version, Commit, BuildTime string`). Lowercase names (`version`, `buildTime`) are not patched.
 
+Binaries are built with `CGO_ENABLED=0`, `-trimpath` (source paths are recorded as module paths, not runner paths) and `-ldflags "-s -w"` (no symbol table or DWARF; panic traces keep function names and file:line).
+
 For manual releases, `version: vX.Y.Z` creates the tag on the dispatch commit
 when it does not already exist. If the tag already exists, the workflow only
 reuses it by default when it points at the same commit as the dispatch ref. This
