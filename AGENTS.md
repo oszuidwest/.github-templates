@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 
 - `README.md` documents the public contract, usage examples, inputs, outputs, and release process.
-- `.github/workflows/` contains reusable workflows called with `uses: oszuidwest/.github-templates/.github/workflows/<name>.yml@v3`. Go/Docker reusables (`go-ci.yml`, `go-release.yml`, `docker-publish.yml`) and WordPress reusables (`wp-ci.yml`, `wp-js-ci.yml`, `wp-release.yml`) live side by side.
+- `.github/workflows/` contains reusable workflows normally called with `uses: oszuidwest/.github-templates/.github/workflows/<name>.yml@v3`. The two Docker security workflows use `@main`. Go/Docker reusables (`go-ci.yml`, `go-release.yml`, `docker-publish.yml`) and WordPress reusables (`wp-ci.yml`, `wp-js-ci.yml`, `wp-release.yml`) live side by side.
 - `workflow-templates/` contains copy-paste workflow files for consumer repositories.
 - `config-templates/` contains supporting config files such as Dependabot and Hadolint templates.
 
