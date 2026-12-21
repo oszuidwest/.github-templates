@@ -514,6 +514,10 @@ run as an explicit bypass of caller-side gates for the tag commit.
     OLD_MAJOR=$(awk -v ref="refs/tags/$MAJOR" '$2 == ref { print $1 }' <<<"$REMOTE")
     git fetch --no-tags origin refs/heads/main
     git merge-base --is-ancestor "$MERGE_SHA" FETCH_HEAD
+    if [ -n "$OLD_MAJOR" ] && ! git merge-base --is-ancestor "$OLD_MAJOR" "$MERGE_SHA"; then
+      echo "$MAJOR on origin is not an ancestor of $MERGE_SHA" >&2
+      exit 1
+    fi
     git tag "$VERSION" "$MERGE_SHA"
     git tag -f "$MAJOR" "$MERGE_SHA"
     git push --atomic --no-follow-tags --force-with-lease="refs/tags/$MAJOR:$OLD_MAJOR" origin "refs/tags/$VERSION" "refs/tags/$MAJOR"
