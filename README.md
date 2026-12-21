@@ -515,7 +515,7 @@ run as an explicit bypass of caller-side gates for the tag commit.
     git fetch --no-tags origin refs/heads/main
     git merge-base --is-ancestor "$MERGE_SHA" FETCH_HEAD
     if [ -n "$OLD_MAJOR" ] && ! git merge-base --is-ancestor "$OLD_MAJOR" "$MERGE_SHA"; then
-      echo "$MAJOR on origin is not an ancestor of $MERGE_SHA" >&2
+      echo "could not confirm that $MAJOR on origin is an ancestor of $MERGE_SHA" >&2
       exit 1
     fi
     git tag "$VERSION" "$MERGE_SHA"
