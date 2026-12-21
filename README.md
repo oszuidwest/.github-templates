@@ -507,16 +507,16 @@ run as an explicit bypass of caller-side gates for the tag commit.
     : "${MERGE_SHA:?Set MERGE_SHA to the validated merge commit}"
     MAJOR=${VERSION%%.*}
     REMOTE=$(git ls-remote --refs --tags origin "refs/tags/$VERSION" "refs/tags/$MAJOR")
-    if grep -q "refs/tags/$VERSION\$" <<<"$REMOTE"; then
+    if awk -v ref="refs/tags/$VERSION" '$2 == ref { found = 1 } END { exit !found }' <<<"$REMOTE"; then
       echo "$VERSION already exists on origin" >&2
       exit 1
     fi
     OLD_MAJOR=$(awk -v ref="refs/tags/$MAJOR" '$2 == ref { print $1 }' <<<"$REMOTE")
-    git fetch --no-tags origin main
+    git fetch --no-tags origin refs/heads/main
     git merge-base --is-ancestor "$MERGE_SHA" FETCH_HEAD
     git tag "$VERSION" "$MERGE_SHA"
     git tag -f "$MAJOR" "$MERGE_SHA"
-    git push --atomic --force-with-lease="refs/tags/$MAJOR:$OLD_MAJOR" origin "refs/tags/$VERSION" "refs/tags/$MAJOR"
+    git push --atomic --no-follow-tags --force-with-lease="refs/tags/$MAJOR:$OLD_MAJOR" origin "refs/tags/$VERSION" "refs/tags/$MAJOR"
   )
   ```
 - **Consumer bumps:** `@vX` consumers receive fixes when the moving tag is updated; monitor their next CI/release runs after each template release. Patch-pinned consumers (`@vX.Y.Z`) need a PR that changes the workflow ref and records the smoke test performed.
