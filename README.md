@@ -506,11 +506,12 @@ run as an explicit bypass of caller-side gates for the tag commit.
     : "${VERSION:?Set VERSION to the new vX.Y.Z tag}"
     : "${MERGE_SHA:?Set MERGE_SHA to the validated merge commit}"
     MAJOR=${VERSION%%.*}
-    if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+    REMOTE=$(git ls-remote --refs --tags origin "refs/tags/$VERSION" "refs/tags/$MAJOR")
+    if grep -q "refs/tags/$VERSION\$" <<<"$REMOTE"; then
       echo "$VERSION already exists on origin" >&2
       exit 1
     fi
-    OLD_MAJOR=$(git ls-remote --tags origin "refs/tags/$MAJOR" | cut -f1)
+    OLD_MAJOR=$(awk -v ref="refs/tags/$MAJOR" '$2 == ref { print $1 }' <<<"$REMOTE")
     git fetch --no-tags origin main
     git merge-base --is-ancestor "$MERGE_SHA" FETCH_HEAD
     git tag "$VERSION" "$MERGE_SHA"
