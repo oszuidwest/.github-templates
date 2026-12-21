@@ -506,11 +506,16 @@ run as an explicit bypass of caller-side gates for the tag commit.
     : "${VERSION:?Set VERSION to the new vX.Y.Z tag}"
     : "${MERGE_SHA:?Set MERGE_SHA to the validated merge commit}"
     MAJOR=${VERSION%%.*}
+    if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+      echo "$VERSION already exists on origin" >&2
+      exit 1
+    fi
+    OLD_MAJOR=$(git ls-remote --tags origin "refs/tags/$MAJOR" | cut -f1)
     git fetch --no-tags origin main
     git merge-base --is-ancestor "$MERGE_SHA" FETCH_HEAD
     git tag "$VERSION" "$MERGE_SHA"
     git tag -f "$MAJOR" "$MERGE_SHA"
-    git push --atomic origin "refs/tags/$VERSION" "+refs/tags/$MAJOR"
+    git push --atomic --force-with-lease="refs/tags/$MAJOR:$OLD_MAJOR" origin "refs/tags/$VERSION" "refs/tags/$MAJOR"
   )
   ```
 - **Consumer bumps:** `@vX` consumers receive fixes when the moving tag is updated; monitor their next CI/release runs after each template release. Patch-pinned consumers (`@vX.Y.Z`) need a PR that changes the workflow ref and records the smoke test performed.
