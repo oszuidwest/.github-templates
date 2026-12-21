@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.4", "8.5"]
+        php: ["8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,11 +50,15 @@ jobs:
           coverage: none
           tools: composer:v2, cs2pr
 
+      # The runner's php.ini hides deprecations and --syntax-check exits 0 on
+      # them, so print every compile-time message and fail on any.
       - name: Validate PHP syntax
         run: >-
           find . \( -path ./.git -o -path ./vendor -o -path ./node_modules \)
           -prune -o -name '*.php' -type f -print0
-          | xargs -0 -r php --syntax-check
+          | xargs -0 -r php -d error_reporting=E_ALL -d display_errors=stderr
+          -d log_errors=0 --syntax-check 2>&1 >/dev/null
+          | (! grep .)
 
       - name: Validate composer.json
         run: composer validate --strict --no-check-publish

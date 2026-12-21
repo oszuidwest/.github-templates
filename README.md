@@ -57,8 +57,8 @@ The baseline locks down `WordPress-Extra` + `WordPress-Docs` + `PHPCompatibility
 ## Reusable workflows
 
 Call from the consumer repo's own `.github/workflows/` files. Most reusable
-workflows should pin to the moving major tag (`@v2`) so template fixes follow
-automatically, or to a patch tag (`@v2.0.0`) to freeze. The Docker security
+workflows should pin to the moving major tag (`@v3`) so template fixes follow
+automatically, or to a patch tag (`@v3.5.2`) to freeze. The Docker security
 callers currently pin to `@main` because the whole point is to absorb scanning
 policy updates centrally without rolling every repository.
 
@@ -279,7 +279,7 @@ instead of being treated as a release.
 
 #### Releasing with a Docker image
 
-v2 dropped the nested docker job. Compose with `docker-publish.yml` from a second job in the caller workflow, gated on the release outputs:
+To publish a Docker image, compose with `docker-publish.yml` from a second job in the caller workflow, gated on the release outputs:
 
 ```yaml
 jobs:
@@ -345,7 +345,7 @@ Inputs:
 
 ### `wp-ci.yml` - WordPress plugin lint
 
-PHP matrix `["8.4", "8.5"]`, fixed `wp-plugin-check` check exclusions, optional path exclusions for development-only files and directories, and an optional translations job that auto-runs when `languages/*.pot` exists.
+PHP matrix `["8.4", "8.5", "8.6"]`, fixed `wp-plugin-check` check exclusions, optional path exclusions for development-only files and directories, and an optional translations job that auto-runs when `languages/*.pot` exists.
 
 ```yaml
 name: Lint
@@ -376,7 +376,7 @@ Inputs:
 
 The caller grants `pull-requests: write` to the reusable workflow so Plugin Check can publish or update its pull-request result comment. The called workflow keeps this permission on the `php` job; the separate `translations` job remains read-only.
 
-The `php` job runs on PHP 8.4 and 8.5: `php --syntax-check` on every `*.php` file in the repository except `.git/`, `vendor/` and `node_modules/`, `composer validate --strict --no-check-publish` (warnings such as a missing `license` fail), `composer install`, `phpcs` (checkstyle/cs2pr) and `phpstan` with `--memory-limit` (checkstyle/cs2pr). On PHP 8.4 it also runs `composer audit --locked --no-interaction`, which fails on security advisories and abandoned packages in `composer.lock`. All run steps use bash, so a failing command on the left of a pipe fails the step, and checkout does not keep the token in the git config. `wordpress/plugin-check-action@v1` runs once, on PHP 8.4, with wp-env pinned to PHP 8.4 via `WP_ENV_PHP_VERSION`. Plugin-check check exclusions are fixed to `late_escaping`, `plugin_review_phpcs`, `file_type`, `plugin_readme`, and `plugin_updater`. The exclude inputs are for development-only paths such as `scripts/` and `tests/`; production code that fails other checks is fixed in code rather than by configuring the workflow.
+The `php` job runs on PHP 8.4, 8.5 and 8.6: `php --syntax-check` on every `*.php` file in the repository except `.git/`, `vendor/` and `node_modules/` (any compile-time message, deprecations included, fails the step), `composer validate --strict --no-check-publish` (warnings such as a missing `license` fail), `composer install`, `phpcs` (checkstyle/cs2pr) and `phpstan` with `--memory-limit` (checkstyle/cs2pr). On PHP 8.4 it also runs `composer audit --locked --no-interaction`, which fails on security advisories and abandoned packages in `composer.lock`. All run steps use bash, so a failing command on the left of a pipe fails the step, and checkout does not keep the token in the git config. `wordpress/plugin-check-action@v1` runs once, on PHP 8.4, with wp-env pinned to PHP 8.4 via `WP_ENV_PHP_VERSION`. Plugin-check check exclusions are fixed to `late_escaping`, `plugin_review_phpcs`, `file_type`, `plugin_readme`, and `plugin_updater`. The exclude inputs are for development-only paths such as `scripts/` and `tests/`; production code that fails other checks is fixed in code rather than by configuring the workflow.
 
 The `translations` job auto-detects `languages/*.pot`, runs `wp i18n make-pot` against a fresh copy, and fails on missing strings. It only compares `msgid` lines: stale references and strings that are no longer used do not fail. A repository that wants a full comparison keeps its own check next to this one. It also fails when the POT's `Report-Msgid-Bugs-To` is not `https://github.com/<owner>/<repo>/issues`. `make-pot` defaults to a wordpress.org support URL, so set the header in a root `wp-cli.yml`:
 
@@ -497,12 +497,12 @@ run as an explicit bypass of caller-side gates for the tag commit.
 
 ## Maintenance contract
 
-- **Versioning:** semver. Patch for compatible bug fixes and documentation clarifications, minor for additive optional inputs, major for breaking changes (renamed/removed inputs, permission model changes, or default changes that break consumers). Each major line keeps an immutable `vX.Y.Z` and a moving `vX` tag; consumers pin to `@vX` to follow fixes, `@vX.Y.Z` to freeze.
-- **Active major lines:** `v2` only. The `v1` line was retired in 2026-05 (zero remaining consumers); its tags no longer resolve.
+- **Versioning:** semver. Patch for compatible bug fixes and documentation clarifications, minor for additive optional inputs and for stricter checks that every current consumer already passes, major for breaking changes (renamed/removed inputs, permission model changes, or default changes that break consumers, including a stricter check that a current consumer fails). Each major line keeps an immutable `vX.Y.Z` and a moving `vX` tag; consumers pin to `@vX` to follow fixes, `@vX.Y.Z` to freeze.
+- **Active major lines:** `v3` only.
 - **Release tags:** after a validated merge to `main`, tag the exact merge commit and move the major tag:
   ```bash
-  VERSION=v2.0.1
-  MAJOR=v2         # match VERSION's major
+  VERSION=v3.6.0
+  MAJOR=v3         # match VERSION's major
   git fetch origin main --tags
   git switch main
   git pull --ff-only
@@ -524,24 +524,6 @@ run as an explicit bypass of caller-side gates for the tag commit.
   - `ludeeus/action-shellcheck` - patch tag (e.g. `@2.0.0`); upstream has no `@v2`/`@2`.
   - `aquasecurity/trivy-action` - release tag (e.g. `@0.36.0`); upstream uses `0.x.0` schema, no major tag.
 - **Drift before templating:** new copy-paste templates only after audiologger-style hand-alignment proves the shape on at least two consumers. Don't template a shape that hasn't stabilized.
-
-### Migrating `go-release.yml` from v1 to v2
-
-> **Note:** the `v1` tag was retired in 2026-05 - `go-release.yml@v1` no longer resolves. The steps below are kept as historical reference for anyone whose repo still carries v1 syntax. Replace `@v1` with `@v2` and follow the migration before pushing.
-
-v2 dropped the nested `docker` job and the four inputs that fed it (`enable-docker`, `image-labels`, `dockerfile-path`, `platforms`). Consumers that publish a Docker image now add a second job that calls `docker-publish.yml` directly.
-
-For a consumer currently calling `go-release.yml@v1` with `enable-docker: true`:
-
-1. Bump `@v1` → `@v2` on the release job.
-2. Drop `enable-docker`, `image-labels`, `dockerfile-path`, `platforms` from the release call.
-3. Drop `packages: write` from the release job's permissions (`contents: write` is enough now).
-4. Add a second job that calls `docker-publish.yml@v2` with `needs: release`, gated on `needs.release.outputs.is_release == 'true'`, and forwards `version` from the release outputs. See "Releasing with a Docker image" for the full snippet.
-
-For a consumer currently calling `go-release.yml@v1` with `enable-docker: false`:
-
-1. Bump `@v1` → `@v2`.
-2. Drop `packages: write` from the release job's permissions - the parse-time requirement is gone.
 
 ## Troubleshooting
 

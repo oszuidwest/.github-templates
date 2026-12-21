@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 
 - `README.md` documents the public contract, usage examples, inputs, outputs, and release process.
-- `.github/workflows/` contains reusable workflows called with `uses: oszuidwest/.github-templates/.github/workflows/<name>.yml@v2`. Go/Docker reusables (`go-ci.yml`, `go-release.yml`, `docker-publish.yml`) and WordPress reusables (`wp-ci.yml`, `wp-js-ci.yml`, `wp-release.yml`) live side by side.
+- `.github/workflows/` contains reusable workflows called with `uses: oszuidwest/.github-templates/.github/workflows/<name>.yml@v3`. Go/Docker reusables (`go-ci.yml`, `go-release.yml`, `docker-publish.yml`) and WordPress reusables (`wp-ci.yml`, `wp-js-ci.yml`, `wp-release.yml`) live side by side.
 - `workflow-templates/` contains copy-paste workflow files for consumer repositories.
 - `config-templates/` contains supporting config files such as Dependabot and Hadolint templates.
 
@@ -40,4 +40,4 @@ Pull requests should describe affected templates or reusable workflows, explain 
 
 ## Release & Compatibility Notes
 
-Follow semver. Patch releases are for compatible fixes and docs clarifications, minor releases add optional behavior, and major releases cover breaking workflow contracts. After merging to `main`, tag the exact merge commit and move the matching major tag, as documented in `README.md`.
+Follow semver. Patch releases are for compatible fixes and docs clarifications, minor releases add optional behavior, and major releases cover breaking workflow contracts. A stricter check ships as a minor release when every current consumer already passes it and as a major release when any current consumer fails it. After merging to `main`, tag the exact merge commit and move the matching major tag, as documented in `README.md`.
