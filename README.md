@@ -3,7 +3,7 @@
 Shared GitHub Actions for repositories at oszuidwest. Two delivery models:
 
 - **Copy-paste templates** (`workflow-templates/`, `config-templates/`) - drop-in files. Use for project-shaped pieces (Dockerfile linting, Trivy scan, shellcheck) where the consumer barely customizes.
-- **Reusable workflows** (`.github/workflows/`) - called via `uses: oszuidwest/.github-templates/.github/workflows/<name>.yml@v3`. Use for the larger Go CI/release/Docker pipeline where parameterization replaces copy-paste drift.
+- **Reusable workflows** (`.github/workflows/`) - normally called via `uses: oszuidwest/.github-templates/.github/workflows/<name>.yml@v3`. The two Docker security workflows use `@main`. Use for the larger Go CI/release/Docker pipeline where parameterization replaces copy-paste drift.
 
 ## Copy-paste templates
 
@@ -91,7 +91,7 @@ permissions:
   security-events: write
 jobs:
   security:
-    uses: oszuidwest/.github-templates/.github/workflows/docker-security-build.yml@v3
+    uses: oszuidwest/.github-templates/.github/workflows/docker-security-build.yml@main
     with:
       event-name: ${{ github.event_name }}
       repository-private: ${{ github.event.repository.private }}
@@ -119,7 +119,7 @@ Example for a non-root Dockerfile with build args:
 ```yaml
 jobs:
   security:
-    uses: oszuidwest/.github-templates/.github/workflows/docker-security-build.yml@v3
+    uses: oszuidwest/.github-templates/.github/workflows/docker-security-build.yml@main
     with:
       dockerfile-path: docker/Dockerfile
       build-args: |
@@ -144,7 +144,7 @@ jobs:
         include:
           - { image: odr-padenc, tool: odr-padenc, variant: "" }
           - { image: odr-audioenc-full, tool: odr-audioenc, variant: full }
-    uses: oszuidwest/.github-templates/.github/workflows/docker-security-build.yml@v3
+    uses: oszuidwest/.github-templates/.github/workflows/docker-security-build.yml@main
     with:
       dockerfile-path: docker/Dockerfile
       build-args: |
@@ -177,7 +177,7 @@ jobs:
 
   security:
     needs: images
-    uses: oszuidwest/.github-templates/.github/workflows/docker-security-images.yml@v3
+    uses: oszuidwest/.github-templates/.github/workflows/docker-security-images.yml@main
     with:
       images-json: ${{ needs.images.outputs.images-json }}
       event-name: ${{ github.event_name }}
@@ -497,19 +497,30 @@ run as an explicit bypass of caller-side gates for the tag commit.
 
 ## Maintenance contract
 
-- **Versioning:** semver. Patch for compatible bug fixes and documentation clarifications, minor for additive optional inputs and for stricter checks that every current consumer already passes, major for breaking changes (renamed/removed inputs, permission model changes, or default changes that break consumers, including a stricter check that a current consumer fails). Each major line keeps an immutable `vX.Y.Z` and a moving `vX` tag; consumers pin to `@vX` to follow fixes, `@vX.Y.Z` to freeze.
+- **Versioning:** semver. Patch for compatible bug fixes and documentation clarifications, minor for additive optional inputs and for stricter checks that every current consumer already passes, major for breaking changes (renamed/removed inputs, permission model changes, or default changes that break consumers, including a stricter check that a current consumer fails). Each major line keeps an immutable `vX.Y.Z` and a moving `vX` tag; most consumers pin to `@vX` to follow fixes or `@vX.Y.Z` to freeze. Docker security callers use `@main` to follow scanning policy changes.
 - **Active major lines:** `v3` only.
-- **Release tags:** after a validated merge to `main`, tag the exact merge commit and move the major tag:
+- **Release tags:** after a validated merge to `main`, tag the exact merge commit and move the major tag. Set `VERSION` to the new `vX.Y.Z` and `MERGE_SHA` to the merge commit first:
   ```bash
-  VERSION=v3.6.0
-  MAJOR=v3         # match VERSION's major
-  git fetch origin main --tags
-  git switch main
-  git pull --ff-only
-  git tag "$VERSION"
-  git tag -f "$MAJOR" "$VERSION"
-  git push origin "$VERSION"
-  git push --force origin "refs/tags/$MAJOR"
+  (
+    set -e
+    : "${VERSION:?Set VERSION to the new vX.Y.Z tag}"
+    : "${MERGE_SHA:?Set MERGE_SHA to the validated merge commit}"
+    MAJOR=${VERSION%%.*}
+    REMOTE=$(git ls-remote --tags origin "refs/tags/$VERSION" "refs/tags/$MAJOR" "refs/tags/$MAJOR^{}")
+    if awk -v ref="refs/tags/$VERSION" '$2 == ref { found = 1 } END { exit !found }' <<<"$REMOTE"; then
+      echo "$VERSION already exists on origin" >&2
+      exit 1
+    fi
+    OLD_MAJOR=$(awk -v ref="refs/tags/$MAJOR" '$2 == ref { print $1 }' <<<"$REMOTE")
+    OLD_COMMIT=$(awk -v ref="refs/tags/$MAJOR" '$2 == ref { c = $1 } $2 == ref "^{}" { p = $1 } END { print (p == "" ? c : p) }' <<<"$REMOTE")
+    git fetch --no-tags origin refs/heads/main
+    git merge-base --is-ancestor "$MERGE_SHA" FETCH_HEAD
+    if [ -n "$OLD_MAJOR" ] && ! git merge-base --is-ancestor "$OLD_COMMIT" "$MERGE_SHA"; then
+      echo "could not confirm that $MAJOR on origin is an ancestor of $MERGE_SHA" >&2
+      exit 1
+    fi
+    git push --atomic --no-follow-tags --force-with-lease="refs/tags/$MAJOR:$OLD_MAJOR" origin "$MERGE_SHA^{commit}:refs/tags/$VERSION" "$MERGE_SHA^{commit}:refs/tags/$MAJOR"
+  )
   ```
 - **Consumer bumps:** `@vX` consumers receive fixes when the moving tag is updated; monitor their next CI/release runs after each template release. Patch-pinned consumers (`@vX.Y.Z`) need a PR that changes the workflow ref and records the smoke test performed.
 - **Dependabot:** keep the `github-actions` ecosystem enabled in this repo and in consumers:
