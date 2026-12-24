@@ -253,7 +253,7 @@ Inputs:
 | `version` | string | no | `''` | Forward the caller's `workflow_dispatch` input; leave empty for tag pushes. |
 | `allow-tag-rebuild` | boolean | no | `false` | Permit a manual rebuild of a pre-existing tag whose commit differs from the dispatch ref. |
 | `release-body` | string | no | `''` | Optional markdown prepended to generated release notes. |
-| `package-script` | string | no | `''` | Bash script in the caller's repository, e.g. `deploy/package.sh`, that runs between build and publish. Everything it leaves in `dist/` is published. |
+| `package-script` | string | no | `''` | Bash script in the caller's repository, e.g. `deploy/package.sh`, that runs between build and publish. Files matching `dist/*` are published, so put packages directly in `dist/`. |
 
 Outputs:
 
