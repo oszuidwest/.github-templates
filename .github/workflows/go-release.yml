@@ -53,6 +53,12 @@ name: Go Release
           etc. When empty, only auto-generated notes are used.
         type: string
         default: ''
+      package-script:
+        description: >-
+          Optional Bash script in the caller's repository that runs between
+          build and publish. Everything it leaves in dist/ is published.
+        type: string
+        default: ''
     outputs:
       version:
         description: >-
@@ -212,6 +218,12 @@ jobs:
               -o "dist/${output_name}" \
               "${MAIN_PACKAGE}"
           done
+
+      - name: Package binaries
+        if: inputs.package-script != ''
+        env:
+          PACKAGE_SCRIPT: ${{ inputs.package-script }}
+        run: bash "$PACKAGE_SCRIPT"
 
       - name: Create GitHub Release
         if: steps.version.outputs.is_release == 'true'
