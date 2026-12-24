@@ -56,8 +56,7 @@ name: Go Release
       package-script:
         description: >-
           Optional Bash script in the caller's repository that runs between
-          build and publish. Files matching dist/* are published, so put
-          packages directly in dist/.
+          build and publish. Non-hidden files directly in dist/ are published.
         type: string
         default: ''
     outputs:
