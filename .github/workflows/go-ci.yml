@@ -49,6 +49,14 @@ jobs:
           go-version-file: ${{ inputs.go-version-file }}
           cache: true
 
+      # Go deletes build results that were unused for 5 days, at most once a
+      # day. Restored files keep their old dates, so without a fresh trim date
+      # the first go command throws away what the later steps need.
+      - name: Keep the restored build cache
+        run: |
+          mkdir -p "$(go env GOCACHE)"
+          date +%s > "$(go env GOCACHE)/trim.txt"
+
       - name: Download dependencies
         run: go mod download
 
