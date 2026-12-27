@@ -528,7 +528,7 @@ run as an explicit bypass of caller-side gates for the tag commit.
   ```yaml
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule: { interval: "weekly", day: "monday" }
+    schedule: { interval: "weekly" }
   ```
   Language ecosystems (`gomod`, `npm`, `pip`, `cargo`) remain consumer-specific. The template file keeps them commented so each repo opts into the ecosystems it actually uses.
 - **Phase 0 standards** (locked in): action major-pinning, `golangci-lint` pinned, race detection required (`-race -shuffle=on`), strict deadcode findings, `:edge` Docker tag NOT published (artifacts only), `BUILD_TIME` from `date -u`, `provenance: false` and `sbom: false` (opt-in only).
@@ -541,8 +541,8 @@ run as an explicit bypass of caller-side gates for the tag commit.
 
 | Problem | Solution |
 |---------|----------|
-| Hadolint can't find Dockerfile | Check `DOCKERFILE_PATH` in workflow |
+| Hadolint can't find Dockerfile | Set `dockerfile` on the Hadolint step, or remove the step if there is none |
 | Security scan fails | Dockerfile must be buildable |
-| Compose warning about env vars | Expected behavior, no action needed |
+| Compose warning about an unset variable | No action needed if it may be empty; a required variable or `env_file` must exist |
 | Shell workflow doesn't run | Only triggers on `.sh` changes |
 | Reusable workflow can't see secrets | `workflow_call` only forwards `GITHUB_TOKEN`; declare other secrets explicitly |
